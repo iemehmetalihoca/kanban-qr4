@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Palet QR Üretici</title>
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f7f9;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --shadow: 0 12px 28px rgba(2,6,23,.10);
+      --radius:16px;
+      --btn:#0b5fff;
+      --btnText:#fff;
+
+      --labelW: 90mm;
+      --labelH: 55mm;
+      --qr: 120px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:360px 1fr;gap:14px}
+    @media(max-width:980px){.wrap{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+    h1{font-size:18px;margin:0 0 10px}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    select,input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fff;font-size:14px}
+    .row{display:flex;gap:10px}
+    .row>*{flex:1}
+    button{border:0;border-radius:12px;padding:10px 12px;font-weight:900;cursor:pointer}
+    .primary{background:var(--btn);color:var(--btnText)}
+    .ghost{background:#eef2ff;color:#1e40af}
+    .danger{background:#ef4444;color:#fff}
+    .hint{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.35}
+
+    .stage{display:flex;justify-content:center;padding:16px;border:1px dashed var(--border);border-radius:14px;background:linear-gradient(180deg,#fff,#f8fafc)}
+    .label{
+      width:var(--labelW);height:var(--labelH);
+      border:2px solid #0f172a;border-radius:14px;background:#fff;
+      padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;position:relative;overflow:hidden;
+    }
+    .brand{font-size:11px;font-weight:1000;letter-spacing:.3px;color:#0f172a;opacity:.9}
+    .name{margin-top:4px;font-size:14px;font-weight:1000;line-height:1.1}
+    .meta{margin-top:6px;font-size:10.5px;line-height:1.35}
+    .meta b{font-weight:1000}
+    .qrbox{width:var(--qr);height:var(--qr);border:1px solid var(--border);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center}
+    #qrcode{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+
+    .idbar{
+      position:absolute;left:10px;right:10px;bottom:8px;
+      background:#0f172a;color:#fff;border-radius:999px;
+      padding:6px 10px;font-size:11px;font-weight:1000;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+    }
+    .chip{
+      background:#22c55e;color:#052e16;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:1000;flex:0 0 auto;
+    }
+
+    @media print{
+      body{background:#fff}
+      .wrap{display:block;margin:0;padding:0}
+      .card.controls{display:none}
+      .stage{border:0;padding:0;background:#fff}
+      .label{box-shadow:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card controls">
+      <h1>Palet QR Üretici</h1>
+
+      <label>Palet seç</label>
+      <select id="sel"></select>
+
+      <div class="row">
+        <div>
+          <label>QR Modu</label>
+          <select id="qrMode">
+            <option value="ID_ONLY">ID_ONLY (Önerilen)</option>
+            <option value="EMBED_JSON">EMBED_JSON (Offline yedek)</option>
+          </select>
+        </div>
+        <div>
+          <label>QR Boyutu (px)</label>
+          <input id="qrSize" type="number" value="120" min="80" max="220" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button class="primary" id="btnRender" type="button">QR Oluştur</button>
+        <button class="ghost" id="btnPrint" type="button">Yazdır</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="ghost" id="btnCopy" type="button">QR İçeriğini Kopyala</button>
+        <button class="danger" id="btnReload" type="button" title="data.json tekrar oku">Yenile</button>
+      </div>
+
+      <div class="hint" id="hint">
+        `data.json` aynı klasörde olmalı. (GitHub Pages’ta çalışır.)
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stage">
+        <div class="label" id="label">
+          <div>
+            <div class="brand" id="brand">SHD</div>
+            <div class="name" id="name">Ürün</div>
+            <div class="meta" id="meta">
+              <div><b>SKU:</b> -</div>
+              <div><b>LOT:</b> -</div>
+              <div><b>EG:</b> -</div>
+              <div><b>ÜRT:</b> -</div>
+              <div><b>SKT:</b> -</div>
+            </div>
+          </div>
+
+          <div class="qrbox">
+            <div id="qrcode"></div>
+          </div>
+
+          <div class="idbar">
+            <span id="kid">KBN-XXXX-XXXX</span>
+            <span class="chip" id="chip">ID_ONLY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  let DB = null;
+  let current = null;
+
+  function safe(v){ return (v ?? "").toString(); }
+
+  function buildPayload(item, mode){
+    if(mode === "EMBED_JSON"){
+      const payload = {
+        id: item.kanban_id,
+        sku: item.sku,
+        lot: item.lot_no,
+        eg: item.eg,
+        p: item.prod_date,
+        e: item.exp_date
+      };
+      return JSON.stringify(payload);
+    }
+    return safe(item.kanban_id);
+  }
+
+  function render(item){
+    current = item;
+    const mode = $("qrMode").value;
+    const size = Math.max(80, Math.min(220, parseInt($("qrSize").value || "120", 10)));
+    document.documentElement.style.setProperty("--qr", size + "px");
+
+    $("brand").textContent = safe(DB?.app?.company || "SHD");
+    $("name").textContent  = safe(item.sku || "Ürün");
+
+    $("meta").innerHTML = `
+      <div><b>SKU:</b> ${safe(item.sku)}</div>
+      <div><b>LOT:</b> ${safe(item.lot_no)}</div>
+      <div><b>EG:</b> ${safe(item.eg)}</div>
+      <div><b>ÜRT:</b> ${safe(item.prod_date)}</div>
+      <div><b>SKT:</b> ${safe(item.exp_date)}</div>
+    `;
+    $("kid").textContent  = safe(item.kanban_id);
+    $("chip").textContent = mode;
+
+    const payload = buildPayload(item, mode);
+
+    $("qrcode").innerHTML = "";
+    new QRCode($("qrcode"), {
+      text: payload,
+      width: size,
+      height: size,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    $("hint").innerHTML = `<b>QR içeriği:</b> <span style="font-family:ui-monospace">${payload.replaceAll("<","&lt;")}</span>`;
+  }
+
+  async function load(){
+    const res = await fetch("./data.json", { cache:"no-store" });
+    if(!res.ok) throw new Error("data.json okunamadı");
+    DB = await res.json();
+
+    document.title = DB?.app?.title || "Palet QR Üretici";
+    $("qrMode").value = DB?.app?.defaultQrMode || "ID_ONLY";
+
+    const sel = $("sel");
+    sel.innerHTML = "";
+    (DB.items || []).forEach((it, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${it.kanban_id} | ${it.sku} | ${it.lot_no}`;
+      sel.appendChild(opt);
+    });
+
+    sel.onchange = () => render(DB.items[parseInt(sel.value,10)]);
+
+    if((DB.items || []).length){
+      sel.value = "0";
+      render(DB.items[0]);
+    }else{
+      $("hint").textContent = "data.json içinde items boş.";
+    }
+  }
+
+  $("btnRender").onclick = () => {
+    if(!DB?.items?.length) return;
+    render(DB.items[parseInt($("sel").value,10)]);
+  };
+
+  $("btnPrint").onclick = () => window.print();
+
+  $("btnCopy").onclick = async () => {
+    if(!current) return;
+    const payload = buildPayload(current, $("qrMode").value);
+    try{
+      await navigator.clipboard.writeText(payload);
+      $("hint").innerHTML = `<b>Kopyalandı:</b> <span style="font-family:ui-monospace">${payload.replaceAll("<","&lt;")}</span>`;
+      setTimeout(()=>{$("hint").textContent = "`data.json` aynı klasörde olmalı. (GitHub Pages’ta çalışır.)";}, 1600);
+    }catch(e){
+      alert("Kopyalama başarısız. Tarayıcı izin vermedi.");
+    }
+  };
+
+  $("btnReload").onclick = () => load().catch(err => {
+    console.error(err);
+    alert("data.json yüklenemedi. index.html ile aynı klasörde olduğundan emin ol.");
+  });
+
+  load().catch(err => {
+    console.error(err);
+    alert("data.json yüklenemedi. Bu dosya ile aynı klasörde olduğundan emin ol.");
+  });
+</script>
+</body>
+</html>
